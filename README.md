@@ -41,11 +41,12 @@ construct backend origins or depend directly on native `fetch`.
 - JSON serialization for object request bodies.
 - Preservation of native bodies such as `FormData`, `Blob`, `ArrayBuffer`,
   `URLSearchParams`, strings, and streams.
-- Automatic JSON, text, blob, and `204` response parsing.
+- Automatic JSON, text, blob, empty-body, `204`, and `205` response parsing.
 - Parsed response data plus the original `Response`.
 - Distinct `HttpError`, `NetworkError`, `TimeoutError`, and `ParseError` types.
 - Default and per-request timeouts.
 - Caller-provided cancellation signals.
+- Cross-origin credential protection for absolute URLs.
 - Ordered, application-defined interceptors with immutable request transforms.
 - Request metadata for transport-adjacent interceptor state.
 - Injected `fetch` support for tests and alternative runtimes.
@@ -75,8 +76,13 @@ Available package commands:
 | Command                 | Purpose                                                |
 | ----------------------- | ------------------------------------------------------ |
 | `npm run build`         | Compile TypeScript into `dist/`.                       |
+| `npm run check`         | Run every local publication quality gate.              |
+| `npm run format`        | Format supported project files with Prettier.          |
+| `npm run lint`          | Check source and configuration files with ESLint.      |
+| `npm run package:check` | Build and validate the published package structure.    |
 | `npm test`              | Run the unit test suite once.                          |
 | `npm run test:watch`    | Run tests in watch mode.                               |
+| `npm run typecheck`     | Type-check without emitting build output.              |
 | `npm run agents:setup`  | Install/validate the project agent harness.            |
 | `npm run agents:doctor` | Diagnose the project agent harness without installing. |
 
@@ -86,7 +92,8 @@ The npm manifest uses a `files` allowlist. Publishing runs the TypeScript build
 through `prepack`, and consumers receive only the compiled runtime package:
 
 ```text
-dist/          # JavaScript, TypeScript declarations, and source maps
+dist/          # JavaScript and TypeScript declarations
+LICENSE        # MIT license
 package.json   # npm metadata and public entry point
 README.md      # Package usage documentation
 ```
@@ -218,7 +225,8 @@ await request;
 ```
 
 Native `AbortError` values from caller cancellation are rethrown. A timeout
-raised by the client becomes `TimeoutError`.
+raised by the client becomes `TimeoutError`. The timeout remains active until
+the response body has been consumed and parsed.
 
 ### Explicit response type
 
@@ -233,7 +241,8 @@ const file = await client.get<Blob>('reports/latest', {
 ```
 
 Without an explicit type, JSON content types are parsed as JSON, `text/*` as
-text, and other content as a blob. A `204` response returns `undefined` data.
+text, and other content as a blob. Empty bodies and `204` or `205` responses
+return `undefined` data.
 
 ## Interceptors
 
@@ -297,8 +306,23 @@ A leading slash replaces the base URL path. A path without a leading slash is
 appended to it. Existing base URL query parameters are preserved and request
 query parameters are appended.
 
-Absolute URLs are accepted. Do not pass untrusted absolute URLs, especially
-when a request includes credentials or sensitive headers.
+Absolute URLs are accepted. When an absolute URL has a different origin from
+the configured `baseUrl`, or when no trusted `baseUrl` is configured, the
+client removes `Authorization`, `Proxy-Authorization`, and `Cookie` headers and
+resets the request credentials mode. Other headers are preserved.
+
+If a dedicated client intentionally sends credentials to multiple origins, it
+must opt in explicitly:
+
+```ts
+const client = new FetchHttpClient({
+  baseUrl: 'https://api.example.com/',
+  allowCrossOriginCredentials: true,
+});
+```
+
+This opt-in applies to the whole client, so use it only with trusted absolute
+URLs. Prefer a separate `FetchHttpClient` instance for each backend.
 
 ## Error handling
 
@@ -324,7 +348,25 @@ try {
 ```
 
 Non-success responses are parsed before `HttpError` is created, allowing a
-consumer to inspect backend error data through `error.data`.
+consumer to inspect backend error data through `error.data`. Response parsing
+consumes the native body stream, including the `raw` response body; use the
+parsed `data` value for body access.
+
+## Release checks
+
+`npm run check` is the local and CI quality gate. It verifies formatting,
+linting, TypeScript, tests, and the npm package structure. `prepublishOnly` runs
+the same gate, while every build removes stale `dist/` output before compiling.
+
+GitHub Actions runs the gate on supported Node.js release lines. Publishing is
+triggered by a published GitHub release and uses npm trusted publishing, which
+adds provenance automatically without a long-lived npm token. Create the npm
+package with an initial manual publish, then configure `mikode13/fetch`,
+`publish.yml`, the `npm` environment, and the `npm publish` action as the
+package's trusted publisher. Protect the GitHub `npm` environment if release
+approval is desired. See npm's
+[trusted publishing guide](https://docs.npmjs.com/trusted-publishers/) for the
+registry-side setup.
 
 ## Injecting fetch
 

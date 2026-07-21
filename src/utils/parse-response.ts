@@ -5,7 +5,7 @@ export async function parseResponse<T>(
   response: Response,
   responseType?: HttpResponseType,
 ): Promise<T> {
-  if (response.status === 204) {
+  if (response.status === 204 || response.status === 205) {
     return undefined as unknown as T;
   }
 
@@ -16,17 +16,29 @@ export async function parseResponse<T>(
   try {
     switch (type) {
       case 'json':
-        return (await response.json()) as T;
-      case 'text':
-        return (await response.text()) as unknown as T;
-      case 'blob':
-        return (await response.blob()) as unknown as T;
+        return parseJson<T>(await response.text());
+      case 'text': {
+        const body = await response.text();
+        return (body.length === 0 ? undefined : body) as unknown as T;
+      }
+      case 'blob': {
+        const body = await response.blob();
+        return (body.size === 0 ? undefined : body) as unknown as T;
+      }
       default:
         return undefined as unknown as T;
     }
   } catch (error) {
     throw new ParseError('Failed to parse response body.', response, error);
   }
+}
+
+function parseJson<T>(body: string): T {
+  if (body.length === 0) {
+    return undefined as T;
+  }
+
+  return JSON.parse(body) as T;
 }
 
 function inferResponseType(contentType: string | undefined): HttpResponseType {

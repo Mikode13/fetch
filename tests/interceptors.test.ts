@@ -62,7 +62,9 @@ describe('FetchHttpClient interceptors', () => {
         {
           async intercept(request, next) {
             const response = await next(
-              request.clone({ path: 'changed', query: { source: 'interceptor' } }).withHeader('X-Trace', 'yes'),
+              request
+                .clone({ path: 'changed', query: { source: 'interceptor' } })
+                .withHeader('X-Trace', 'yes'),
             );
             return { ...response, data: { ...(response.data as object), changed: true } };
           },
@@ -168,7 +170,13 @@ describe('FetchHttpClient interceptors', () => {
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
       fetch: fetchMock as typeof globalThis.fetch,
-      interceptors: [{ async intercept() { return syntheticResponse({ cached: true }); } }],
+      interceptors: [
+        {
+          async intercept() {
+            return syntheticResponse({ cached: true });
+          },
+        },
+      ],
     });
 
     await expect(client.get('/users')).resolves.toMatchObject({ data: { cached: true } });

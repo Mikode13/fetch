@@ -12,10 +12,7 @@ if (!supportedCommands.has(command)) {
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const isWindows = process.platform === 'win32';
-const scriptPath = path.join(
-  scriptDirectory,
-  `${command}-agents.${isWindows ? 'ps1' : 'sh'}`,
-);
+const scriptPath = path.join(scriptDirectory, `${command}-agents.${isWindows ? 'ps1' : 'sh'}`);
 const executable = isWindows ? 'powershell.exe' : 'sh';
 const args = isWindows
   ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath]

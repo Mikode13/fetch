@@ -16,6 +16,7 @@ export interface FetchHttpClientConfig {
   headers?: HeadersInit;
   timeout?: number;
   interceptors?: readonly HttpInterceptor[];
+  allowCrossOriginCredentials?: boolean;
   fetch?: typeof globalThis.fetch;
 }
 
@@ -25,6 +26,7 @@ export class FetchHttpClient implements HttpClient {
   private readonly defaultTimeout?: number;
   private readonly fetchImpl: typeof globalThis.fetch;
   private readonly interceptors: readonly HttpInterceptor[];
+  private readonly allowCrossOriginCredentials: boolean;
 
   constructor(config: FetchHttpClientConfig = {}) {
     const fetchImpl = config.fetch ?? globalThis.fetch;
@@ -38,6 +40,7 @@ export class FetchHttpClient implements HttpClient {
     this.defaultTimeout = config.timeout;
     this.fetchImpl = fetchImpl;
     this.interceptors = Object.freeze([...(config.interceptors ?? [])]);
+    this.allowCrossOriginCredentials = config.allowCrossOriginCredentials ?? false;
   }
 
   public request<TResponse>(
@@ -111,13 +114,14 @@ export class FetchHttpClient implements HttpClient {
   private async sendRequest(request: HttpRequest): Promise<HttpResponse<unknown>> {
     const url = buildUrl(this.baseUrl, request.path, request.query);
     const headers = request.headers;
+    const credentials = this.protectCrossOriginCredentials(url, headers, request.credentials);
     const body = this.prepareBody(headers, request.body);
     const { signal, cleanup, timedOut } = this.createTimeoutSignal(request.signal, request.timeout);
 
     const init: RequestInit = {
       method: request.method,
       headers,
-      credentials: request.credentials,
+      credentials,
       signal,
     };
 
@@ -125,47 +129,68 @@ export class FetchHttpClient implements HttpClient {
       init.body = body;
     }
 
-    let response: Response;
+    let responseReceived = false;
 
     try {
-      response = await this.fetchImpl(url.toString(), init);
-    } catch (error) {
-      cleanup();
+      const response = await this.fetchImpl(url.toString(), init);
+      responseReceived = true;
 
-      if (isAbortError(error)) {
+      if (!response.ok) {
+        const errorData = await this.tryParseErrorBody(response);
+        throw new HttpError(
+          'Request failed with a non-success status code.',
+          response.status,
+          response.statusText,
+          response.headers,
+          response,
+          errorData,
+        );
+      }
+
+      const data = await parseResponse<unknown>(response, request.responseType);
+
+      return {
+        data,
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        raw: response,
+      };
+    } catch (error) {
+      if (signal.aborted) {
         if (timedOut()) {
           throw new TimeoutError();
         }
 
-        throw error;
+        throw request.signal?.reason ?? signal.reason ?? error;
       }
 
-      throw new NetworkError('Network request failed.', error);
+      if (!responseReceived && !isAbortError(error)) {
+        throw new NetworkError('Network request failed.', error);
+      }
+
+      throw error;
+    } finally {
+      cleanup();
+    }
+  }
+
+  private protectCrossOriginCredentials(
+    url: URL,
+    headers: Headers,
+    credentials: RequestCredentials | undefined,
+  ): RequestCredentials | undefined {
+    if (
+      this.allowCrossOriginCredentials ||
+      (this.baseUrl !== undefined && new URL(this.baseUrl).origin === url.origin)
+    ) {
+      return credentials;
     }
 
-    cleanup();
-
-    if (!response.ok) {
-      const errorData = await this.tryParseErrorBody(response);
-      throw new HttpError(
-        'Request failed with a non-success status code.',
-        response.status,
-        response.statusText,
-        response.headers,
-        response,
-        errorData,
-      );
-    }
-
-    const data = await parseResponse<unknown>(response, request.responseType);
-
-    return {
-      data,
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-      raw: response,
-    };
+    headers.delete('authorization');
+    headers.delete('proxy-authorization');
+    headers.delete('cookie');
+    return undefined;
   }
 
   private prepareBody(headers: Headers, body: unknown): BodyInit | null | undefined {
@@ -208,8 +233,10 @@ export class FetchHttpClient implements HttpClient {
 
     if (timeout !== undefined) {
       const timer = setTimeout(() => {
-        didTimeout = true;
-        controller.abort();
+        if (!controller.signal.aborted) {
+          didTimeout = true;
+          controller.abort();
+        }
       }, timeout);
 
       cleanupTasks.push(() => clearTimeout(timer));

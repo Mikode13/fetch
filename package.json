@@ -1,6 +1,27 @@
 {
   "name": "@mikode/fetch-http-client",
   "version": "0.1.0",
+  "description": "A small framework-agnostic HTTP client port with a native fetch adapter.",
+  "license": "MIT",
+  "author": "mikode13",
+  "keywords": [
+    "fetch",
+    "http-client",
+    "typescript",
+    "hexagonal-architecture",
+    "ports-and-adapters"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikode13/fetch.git"
+  },
+  "homepage": "https://github.com/mikode13/fetch#readme",
+  "bugs": {
+    "url": "https://github.com/mikode13/fetch/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -20,14 +41,38 @@
   "scripts": {
     "agents:doctor": "node ./scripts/run-agent-script.mjs doctor",
     "agents:setup": "node ./scripts/run-agent-script.mjs setup",
-    "build": "tsc -p tsconfig.json",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run package:check",
+    "clean": "node ./scripts/clean.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "package:check": "npm run build && node ./scripts/package-check.mjs",
     "prepack": "npm run build",
+    "prepublishOnly": "npm run check",
+    "prepare": "node ./scripts/prepare.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/node": "^20.11.0",
+    "eslint": "^9.39.5",
+    "globals": "^16.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "prettier": "^3.9.6",
+    "publint": "^0.3.21",
     "typescript": "^5.6.0",
-    "vitest": "^1.5.0"
+    "typescript-eslint": "8.50.0",
+    "vitest": "^3.2.7"
+  },
+  "lint-staged": {
+    "*.{ts,js,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": "prettier --write"
   }
 }

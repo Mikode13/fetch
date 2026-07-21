@@ -1,10 +1,5 @@
 export type HttpQueryValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | readonly (string | number | boolean)[];
+  string | number | boolean | null | undefined | readonly (string | number | boolean)[];
 
 export type HttpQuery = Readonly<Record<string, HttpQueryValue>>;
 
