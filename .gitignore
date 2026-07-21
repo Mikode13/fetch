@@ -3,3 +3,14 @@ dist/
 .vscode/
 .DS_Store
 coverage/
+
+# Project-local Codex runtime state (canonical harness config remains tracked).
+.agents/codex/.tmp/
+.agents/codex/goals_*.sqlite*
+.agents/codex/installation_id
+.agents/codex/logs_*.sqlite*
+.agents/codex/memories_*.sqlite*
+.agents/codex/sessions/
+.agents/codex/skills/
+.agents/codex/state_*.sqlite*
+.agents/codex/tmp/

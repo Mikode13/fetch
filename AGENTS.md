@@ -889,7 +889,19 @@ canonical definitions live under `.agents/`:
 
 The root session uses GPT-5.6 Sol for orchestration, driving `explorer` and
 `implementer` (GPT-5.6 Terra) through Codex. Their canonical configuration is
-under `.agents/codex/` and is discovered through the `.codex` symbolic link.
+under `.agents/codex/`, reached from the project root through the `.codex`
+symbolic link.
+
+Codex CLI only auto-loads `.codex/config.toml` itself as a project config
+layer; it does not scan `.codex/agents/` or turn `explorer.toml` /
+`implementer.toml` into invocable named personas on its own. The root agent is
+responsible for reading each file's `model`, `model_reasoning_effort`,
+`sandbox_mode`, and `developer_instructions` and applying them explicitly when
+it spawns the corresponding Codex sub-process or thread (for example via
+`codex exec -m <model> -s <sandbox_mode> -c model_reasoning_effort=<effort>`,
+with `developer_instructions` supplied as part of the delegated prompt). Treat
+`explorer.toml` and `implementer.toml` as the source of truth for those
+settings, not as files Codex discovers by itself.
 
 The `verifier` definition lives at `.agents/claude/agents/verifier.md` and is
 discovered through `.claude/agents`. It runs separately in Claude Code using
