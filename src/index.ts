@@ -1,4 +1,5 @@
 export * from './contracts/http-client.js';
+export * from './contracts/http-interceptor.js';
 export * from './contracts/http-request.js';
 export * from './contracts/http-response.js';
 export * from './client/fetch-http-client.js';

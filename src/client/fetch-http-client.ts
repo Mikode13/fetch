@@ -1,5 +1,6 @@
 import { HttpClient } from '../contracts/http-client.js';
-import { HttpRequestOptions } from '../contracts/http-request.js';
+import { HttpInterceptor } from '../contracts/http-interceptor.js';
+import { HttpRequest, HttpRequestOptions } from '../contracts/http-request.js';
 import { HttpResponse } from '../contracts/http-response.js';
 import { HttpError } from '../errors/http-error.js';
 import { NetworkError } from '../errors/network-error.js';
@@ -7,19 +8,23 @@ import { TimeoutError } from '../errors/timeout-error.js';
 import { buildUrl } from '../utils/build-url.js';
 import { mergeHeaders } from '../utils/merge-headers.js';
 import { parseResponse } from '../utils/parse-response.js';
+import { composeInterceptors } from './compose-interceptors.js';
+import { ImmutableHttpRequest } from './http-request.js';
 
 export interface FetchHttpClientConfig {
   baseUrl?: string;
   headers?: HeadersInit;
   timeout?: number;
+  interceptors?: readonly HttpInterceptor[];
   fetch?: typeof globalThis.fetch;
 }
 
 export class FetchHttpClient implements HttpClient {
   private readonly baseUrl?: string;
-  private readonly defaultHeaders: HeadersInit;
+  private readonly defaultHeaders: Headers;
   private readonly defaultTimeout?: number;
   private readonly fetchImpl: typeof globalThis.fetch;
+  private readonly interceptors: readonly HttpInterceptor[];
 
   constructor(config: FetchHttpClientConfig = {}) {
     const fetchImpl = config.fetch ?? globalThis.fetch;
@@ -29,9 +34,10 @@ export class FetchHttpClient implements HttpClient {
     }
 
     this.baseUrl = config.baseUrl;
-    this.defaultHeaders = config.headers ?? {};
+    this.defaultHeaders = new Headers(config.headers);
     this.defaultTimeout = config.timeout;
     this.fetchImpl = fetchImpl;
+    this.interceptors = Object.freeze([...(config.interceptors ?? [])]);
   }
 
   public request<TResponse>(
@@ -83,16 +89,35 @@ export class FetchHttpClient implements HttpClient {
     path: string,
     options: HttpRequestOptions,
   ): Promise<HttpResponse<TResponse>> {
-    const url = buildUrl(this.baseUrl, path, options.query);
-    const headers = mergeHeaders(this.defaultHeaders, options.headers);
-    const body = this.prepareBody(headers, options.body);
-    const timeout = options.timeout ?? this.defaultTimeout;
-    const { signal, cleanup, timedOut } = this.createTimeoutSignal(options.signal, timeout);
+    const request = new ImmutableHttpRequest({
+      path,
+      method: options.method ?? 'GET',
+      headers: mergeHeaders(this.defaultHeaders, options.headers),
+      query: options.query,
+      body: options.body,
+      signal: options.signal,
+      timeout: options.timeout ?? this.defaultTimeout,
+      credentials: options.credentials,
+      responseType: options.responseType,
+      metadata: options.metadata,
+    });
+    const pipeline = composeInterceptors(this.interceptors, (nextRequest) =>
+      this.sendRequest(nextRequest),
+    );
+
+    return (await pipeline(request)) as HttpResponse<TResponse>;
+  }
+
+  private async sendRequest(request: HttpRequest): Promise<HttpResponse<unknown>> {
+    const url = buildUrl(this.baseUrl, request.path, request.query);
+    const headers = request.headers;
+    const body = this.prepareBody(headers, request.body);
+    const { signal, cleanup, timedOut } = this.createTimeoutSignal(request.signal, request.timeout);
 
     const init: RequestInit = {
-      method: options.method ?? 'GET',
+      method: request.method,
       headers,
-      credentials: options.credentials,
+      credentials: request.credentials,
       signal,
     };
 
@@ -132,7 +157,7 @@ export class FetchHttpClient implements HttpClient {
       );
     }
 
-    const data = await parseResponse<TResponse>(response, options.responseType);
+    const data = await parseResponse<unknown>(response, request.responseType);
 
     return {
       data,

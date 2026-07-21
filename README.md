@@ -46,13 +46,13 @@ construct backend origins or depend directly on native `fetch`.
 - Distinct `HttpError`, `NetworkError`, `TimeoutError`, and `ParseError` types.
 - Default and per-request timeouts.
 - Caller-provided cancellation signals.
+- Ordered, application-defined interceptors with immutable request transforms.
+- Request metadata for transport-adjacent interceptor state.
 - Injected `fetch` support for tests and alternative runtimes.
 - Browser and modern Node.js compatibility through platform APIs.
 
-Generic interceptors and request metadata are part of the planned architecture,
-but an interceptor pipeline is not implemented yet. Authentication, token
-storage, refresh behavior, retries, caching, and framework integrations remain
-outside this package.
+Authentication, token storage, refresh behavior, retry policy, caching, and
+framework integrations remain outside this package.
 
 ## Development setup
 
@@ -234,6 +234,47 @@ const file = await client.get<Blob>('reports/latest', {
 
 Without an explicit type, JSON content types are parsed as JSON, `text/*` as
 text, and other content as a blob. A `204` response returns `undefined` data.
+
+## Interceptors
+
+Interceptors are generic middleware supplied when a client is created. They can
+transform an immutable `HttpRequest`, inspect or replace responses, handle
+errors, return synthetic responses, or implement application-defined retries.
+
+```ts
+import type { HttpInterceptor } from '@mikode/fetch-http-client';
+
+const traceInterceptor: HttpInterceptor = {
+  async intercept(request, next) {
+    return next(request.withHeader('X-Trace-Id', 'trace-123'));
+  },
+};
+
+const client = new FetchHttpClient({
+  baseUrl: 'https://api.example.com/',
+  interceptors: [traceInterceptor],
+});
+```
+
+For `[first, second]`, execution is nested and deterministic: `first` runs
+before `second`, then transport runs, followed by `second` and `first` after
+transport resolves. Calling `next(request)` runs only downstream interceptors
+and transport. This permits a bounded retry interceptor to call `next` again
+without re-entering itself or upstream middleware. The package does not add an
+automatic retry policy.
+
+`request.withHeader(name, value)`, `request.clone(changes)`, and
+`request.withMetadata(entries)` return new requests. Metadata is copied through
+these transforms and is never serialized into a URL, headers, or body. It is
+intended for local middleware state such as a retry marker:
+
+```ts
+const retryMarker = request.withMetadata({ retried: true });
+```
+
+Native `Headers` access is defensive: mutating `request.headers` does not
+mutate that request. Use the immutable helper methods to pass a changed request
+downstream.
 
 ## URL behavior
 
