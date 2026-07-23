@@ -1,0 +1,94 @@
+MVP TO PRODUCTION — prioritized task list
+Ordered by value and prerequisites: do them top to bottom.
+Effort: [S] < 1h, [M] half day, [L] 1-2 days. "needs: #n" = hard prerequisite.
+
+-- Correctness first (small, unblock everything) ----------------------------
+
+1. [S] Treat 304 like 204/205 in parse-response: return undefined data
+   instead of attempting a body parse.
+
+2. [S] Decide timeout semantics: either extend the timeout to cover response
+   body consumption (move cleanup() after parseResponse) or document that it
+   covers time-to-headers only. Decision blocks #10 (progress) docs.
+
+-- Core error ergonomics (highest value per line of code) -------------------
+
+3. [M] Error ergonomics: add a stable `code` to every error (ERR_HTTP,
+   ERR_NETWORK, ERR_TIMEOUT, ERR_PARSE, ERR_CANCELED), a toJSON() that
+   redacts headers, and exported type guards (isHttpError, isTimeoutError,
+   isNetworkError, isParseError) so consumers can narrow errors safely.
+   Prerequisite for retry matching. needs: nothing.
+
+4. [M] validateStatus option (per-client + per-request predicate for what
+   counts as success). Common escape hatch for APIs with non-standard
+   status conventions. needs: #3 (errors should carry codes before more
+   paths can throw them).
+
+-- Transport feature completeness -------------------------------------------
+
+5. [S] Add 'arraybuffer' and 'stream' (ReadableStream) to HttpResponseType
+   and parse-response. Unlocks #10.
+
+6. [M] Controlled fetch option passthrough: mode, cache, redirect, referrer,
+   referrerPolicy, integrity, keepalive. Each one documented and tested —
+   no blind RequestInit spread.
+
+7. [M] Derived clients: client.with({ headers, timeout, interceptors, ... })
+   returning a new immutable FetchHttpClient. Instance factories without
+   shared mutable defaults. Needed by examples (#16) and docs (#17).
+
+8. [S] getUri(path, options): expose resolved-URL computation for logging
+   and debugging.
+
+9. [M] Query serializer injection point per client + an opt-in bracket-style
+   nested serializer as a separate export. Keeps flat-by-default rule.
+
+10. [L] onDownloadProgress: tee the response ReadableStream, count bytes
+    against Content-Length. Document that upload progress is a fetch
+    runtime limitation (not supported). needs: #5, decision from #2.
+
+-- Ecosystem subpath exports (adoption drivers) -----------------------------
+
+11. [L] @mikode/fetch-http-client/interceptors: retryInterceptor
+    (idempotent-only default, exponential backoff, Retry-After, respects
+    cancellation, loop-guard via request metadata), loggingInterceptor
+    (auth headers redacted by default), timingInterceptor. needs: #3.
+
+12. [L] @mikode/fetch-http-client/testing: FakeFetch builder with route
+    matching, queued responses, and request assertions so consumers do not
+    hand-roll fetch mocks. No hard prerequisites — can run in parallel
+    with #11.
+
+-- Release infrastructure ---------------------------------------------------
+
+13. [S] Enable npm provenance: add --provenance to npm publish in
+    publish.yml (id-token: write is already set) or configure npm trusted
+    publishing for the package.
+
+14. [M] Adopt changesets: PR-driven CHANGELOG entries + automated version
+    PRs, wired into the existing publish workflow. Replaces manual
+    CHANGELOG editing before the release cadence picks up.
+
+15. [M] Test hardening in CI: MSW-based integration suite for real HTTP
+    semantics, coverage threshold gate, add @arethetypeswrong/cli next to
+    publint in package:check, and a browser test job (vitest browser mode).
+
+-- Documentation and examples (do before 1.0) -------------------------------
+
+16. [L] examples/ directory (CLAUDE.md Phase 4): two clients with different
+    baseUrls, two relative-path API services, auth interceptor + single-
+    flight token refresher defined outside the package, constructor DI.
+    needs: #7, #11 (shows the extension model working).
+
+17. [M] Docs: TypeDoc API reference + a "known limitations" page (upload
+    progress and Node proxy support are fetch runtime limitations, not
+    design gaps). needs: #4, #6, #7 to be documented.
+
+18. [S] README polish: bundle-size badge (~2-3 kB gzipped), CI badge,
+    npm version badge.
+
+-- 1.0.0 gate ---------------------------------------------------------------
+
+19. [M] API freeze review: audit every exported symbol against CLAUDE.md
+    "Public API stability" rules, confirm exports map, write the semver +
+    supported-runtimes policy, then cut 1.0.0. needs: everything above.
