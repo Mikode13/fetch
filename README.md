@@ -117,16 +117,16 @@ consumer-facing `postinstall` hook.
 import { FetchHttpClient } from '@mikode/fetch-http-client';
 
 interface UserDto {
-  id: string;
-  name: string;
+	id: string;
+	name: string;
 }
 
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/v1/',
-  headers: {
-    Accept: 'application/json',
-  },
-  timeout: 10_000,
+	baseUrl: 'https://api.example.com/v1/',
+	headers: {
+		Accept: 'application/json',
+	},
+	timeout: 10_000,
 });
 
 const response = await client.get<UserDto>('users/1');
@@ -143,17 +143,17 @@ console.log(response.raw);
 import type { HttpClient } from '@mikode/fetch-http-client';
 
 interface UserDto {
-  id: string;
-  name: string;
+	id: string;
+	name: string;
 }
 
 class UsersApi {
-  public constructor(private readonly httpClient: HttpClient) {}
+	public constructor(private readonly httpClient: HttpClient) {}
 
-  public async getUser(userId: string): Promise<UserDto> {
-    const response = await this.httpClient.get<UserDto>(`users/${userId}`);
-    return response.data;
-  }
+	public async getUser(userId: string): Promise<UserDto> {
+		const response = await this.httpClient.get<UserDto>(`users/${userId}`);
+		return response.data;
+	}
 }
 ```
 
@@ -161,11 +161,11 @@ class UsersApi {
 
 ```ts
 const usersClient = new FetchHttpClient({
-  baseUrl: 'https://users.example.com/api/',
+	baseUrl: 'https://users.example.com/api/',
 });
 
 const billingClient = new FetchHttpClient({
-  baseUrl: 'https://billing.example.com/api/',
+	baseUrl: 'https://billing.example.com/api/',
 });
 
 const usersApi = new UsersApi(usersClient);
@@ -181,13 +181,13 @@ origin.
 
 ```ts
 await client.get<UserDto[]>('users', {
-  query: {
-    page: 2,
-    active: true,
-    roles: ['admin', 'editor'],
-    optional: undefined,
-    empty: null,
-  },
+	query: {
+		page: 2,
+		active: true,
+		roles: ['admin', 'editor'],
+		optional: undefined,
+		empty: null,
+	},
 });
 ```
 
@@ -205,11 +205,11 @@ supported.
 
 ```ts
 interface CreateUserInput {
-  name: string;
+	name: string;
 }
 
 const response = await client.post<UserDto, CreateUserInput>('users', {
-  name: 'Ada',
+	name: 'Ada',
 });
 ```
 
@@ -222,10 +222,10 @@ unless the request already supplies a content type.
 const controller = new AbortController();
 
 const request = client.get<UserDto>('users/1', {
-  headers: { 'X-Trace-Id': 'trace-123' },
-  credentials: 'include',
-  timeout: 5_000,
-  signal: controller.signal,
+	headers: { 'X-Trace-Id': 'trace-123' },
+	credentials: 'include',
+	timeout: 5_000,
+	signal: controller.signal,
 });
 
 controller.abort();
@@ -240,11 +240,11 @@ the response body has been consumed and parsed.
 
 ```ts
 const text = await client.get<string>('health', {
-  responseType: 'text',
+	responseType: 'text',
 });
 
 const file = await client.get<Blob>('reports/latest', {
-  responseType: 'blob',
+	responseType: 'blob',
 });
 ```
 
@@ -262,14 +262,14 @@ errors, return synthetic responses, or implement application-defined retries.
 import type { HttpInterceptor } from '@mikode/fetch-http-client';
 
 const traceInterceptor: HttpInterceptor = {
-  async intercept(request, next) {
-    return next(request.withHeader('X-Trace-Id', 'trace-123'));
-  },
+	async intercept(request, next) {
+		return next(request.withHeader('X-Trace-Id', 'trace-123'));
+	},
 };
 
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/',
-  interceptors: [traceInterceptor],
+	baseUrl: 'https://api.example.com/',
+	interceptors: [traceInterceptor],
 });
 ```
 
@@ -324,8 +324,8 @@ must opt in explicitly:
 
 ```ts
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/',
-  allowCrossOriginCredentials: true,
+	baseUrl: 'https://api.example.com/',
+	allowCrossOriginCredentials: true,
 });
 ```
 
@@ -338,20 +338,20 @@ URLs. Prefer a separate `FetchHttpClient` instance for each backend.
 import { HttpError, NetworkError, ParseError, TimeoutError } from '@mikode/fetch-http-client';
 
 try {
-  await client.get<UserDto>('users/1');
+	await client.get<UserDto>('users/1');
 } catch (error) {
-  if (error instanceof HttpError) {
-    console.error(error.status, error.data);
-  } else if (error instanceof TimeoutError) {
-    console.error('The request exceeded its timeout.');
-  } else if (error instanceof NetworkError) {
-    console.error('No response was obtained.', error.cause);
-  } else if (error instanceof ParseError) {
-    console.error('The response could not be parsed.', error.cause);
-  } else {
-    // Includes caller-initiated AbortError values.
-    throw error;
-  }
+	if (error instanceof HttpError) {
+		console.error(error.status, error.data);
+	} else if (error instanceof TimeoutError) {
+		console.error('The request exceeded its timeout.');
+	} else if (error instanceof NetworkError) {
+		console.error('No response was obtained.', error.cause);
+	} else if (error instanceof ParseError) {
+		console.error('The response could not be parsed.', error.cause);
+	} else {
+		// Includes caller-initiated AbortError values.
+		throw error;
+	}
 }
 ```
 
@@ -393,14 +393,14 @@ they match the injected fetch contract; the scoped lint exception is limited to
 
 ```ts
 const fetchMock: typeof globalThis.fetch = async () =>
-  new Response(JSON.stringify({ id: '1', name: 'Ada' }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+	new Response(JSON.stringify({ id: '1', name: 'Ada' }), {
+		status: 200,
+		headers: { 'Content-Type': 'application/json' },
+	});
 
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/',
-  fetch: fetchMock,
+	baseUrl: 'https://api.example.com/',
+	fetch: fetchMock,
 });
 ```
 

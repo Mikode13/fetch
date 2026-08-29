@@ -12,11 +12,11 @@ Example:
 
 ```ts
 const usersClient = new FetchHttpClient({
-  baseUrl: 'https://users.example.com/api',
+	baseUrl: 'https://users.example.com/api',
 });
 
 const billingClient = new FetchHttpClient({
-  baseUrl: 'https://billing.example.com/api',
+	baseUrl: 'https://billing.example.com/api',
 });
 
 const usersApi = new UsersApi(usersClient);
@@ -110,9 +110,9 @@ Prefer:
 
 ```ts
 export interface HttpClient {
-  request<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
+	request<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
 
-  get<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
+	get<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
 }
 ```
 
@@ -193,29 +193,29 @@ The exact API may evolve, but changes must preserve the architectural direction.
 
 ```ts
 export interface HttpClient {
-  request<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
+	request<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
 
-  get<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
+	get<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
 
-  post<TResponse, TBody = unknown>(
-    path: string,
-    body?: TBody,
-    options?: HttpRequestOptions,
-  ): Promise<HttpResponse<TResponse>>;
+	post<TResponse, TBody = unknown>(
+		path: string,
+		body?: TBody,
+		options?: HttpRequestOptions,
+	): Promise<HttpResponse<TResponse>>;
 
-  put<TResponse, TBody = unknown>(
-    path: string,
-    body?: TBody,
-    options?: HttpRequestOptions,
-  ): Promise<HttpResponse<TResponse>>;
+	put<TResponse, TBody = unknown>(
+		path: string,
+		body?: TBody,
+		options?: HttpRequestOptions,
+	): Promise<HttpResponse<TResponse>>;
 
-  patch<TResponse, TBody = unknown>(
-    path: string,
-    body?: TBody,
-    options?: HttpRequestOptions,
-  ): Promise<HttpResponse<TResponse>>;
+	patch<TResponse, TBody = unknown>(
+		path: string,
+		body?: TBody,
+		options?: HttpRequestOptions,
+	): Promise<HttpResponse<TResponse>>;
 
-  delete<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
+	delete<TResponse>(path: string, options?: HttpRequestOptions): Promise<HttpResponse<TResponse>>;
 }
 ```
 
@@ -225,11 +225,11 @@ All convenience methods should delegate to one internal request pipeline. Do not
 
 ```ts
 export interface FetchHttpClientConfig {
-  baseUrl?: string;
-  headers?: HeadersInit;
-  timeout?: number;
-  interceptors?: readonly HttpInterceptor[];
-  fetch?: typeof globalThis.fetch;
+	baseUrl?: string;
+	headers?: HeadersInit;
+	timeout?: number;
+	interceptors?: readonly HttpInterceptor[];
+	fetch?: typeof globalThis.fetch;
 }
 ```
 
@@ -241,13 +241,13 @@ The implementation should default to `globalThis.fetch` only when no implementat
 
 ```ts
 export interface HttpRequestOptions {
-  headers?: HeadersInit;
-  query?: HttpQuery;
-  signal?: AbortSignal;
-  timeout?: number;
-  credentials?: RequestCredentials;
-  responseType?: HttpResponseType;
-  metadata?: Readonly<Record<string, unknown>>;
+	headers?: HeadersInit;
+	query?: HttpQuery;
+	signal?: AbortSignal;
+	timeout?: number;
+	credentials?: RequestCredentials;
+	responseType?: HttpResponseType;
+	metadata?: Readonly<Record<string, unknown>>;
 }
 ```
 
@@ -257,11 +257,11 @@ Do not add arbitrary options without a concrete use case and tests.
 
 ```ts
 export interface HttpResponse<TData> {
-  readonly data: TData;
-  readonly status: number;
-  readonly statusText: string;
-  readonly headers: Headers;
-  readonly raw: Response;
+	readonly data: TData;
+	readonly status: number;
+	readonly statusText: string;
+	readonly headers: Headers;
+	readonly raw: Response;
 }
 ```
 
@@ -296,7 +296,7 @@ Recommended contract:
 
 ```ts
 export interface HttpInterceptor {
-  intercept(request: HttpRequest, next: HttpHandler): Promise<HttpResponse<unknown>>;
+	intercept(request: HttpRequest, next: HttpHandler): Promise<HttpResponse<unknown>>;
 }
 
 export type HttpHandler = (request: HttpRequest) => Promise<HttpResponse<unknown>>;
@@ -325,14 +325,14 @@ The consuming project may implement:
 
 ```ts
 class AuthInterceptor implements HttpInterceptor {
-  constructor(
-    private readonly tokenStore: TokenStore,
-    private readonly tokenRefresher: TokenRefresher,
-  ) {}
+	constructor(
+		private readonly tokenStore: TokenStore,
+		private readonly tokenRefresher: TokenRefresher,
+	) {}
 
-  async intercept(request: HttpRequest, next: HttpHandler): Promise<HttpResponse<unknown>> {
-    // Application-specific authentication behavior.
-  }
+	async intercept(request: HttpRequest, next: HttpHandler): Promise<HttpResponse<unknown>> {
+		// Application-specific authentication behavior.
+	}
 }
 ```
 
@@ -436,7 +436,7 @@ Support common primitive values:
 
 ```ts
 export type HttpQueryValue =
-  string | number | boolean | null | undefined | readonly (string | number | boolean)[];
+	string | number | boolean | null | undefined | readonly (string | number | boolean)[];
 
 export type HttpQuery = Readonly<Record<string, HttpQueryValue>>;
 ```
@@ -590,7 +590,7 @@ Completion example:
 
 ```ts
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com',
+	baseUrl: 'https://api.example.com',
 });
 
 const response = await client.get<UserDto>('/users/1');
@@ -822,12 +822,12 @@ Example:
 
 ```ts
 const identityClient = new FetchHttpClient({
-  baseUrl: env.IDENTITY_API_URL,
-  interceptors: [authInterceptor],
+	baseUrl: env.IDENTITY_API_URL,
+	interceptors: [authInterceptor],
 });
 
 const businessClient = new FetchHttpClient({
-  baseUrl: env.BUSINESS_API_URL,
+	baseUrl: env.BUSINESS_API_URL,
 });
 
 const usersRepository = new HttpUsersRepository(identityClient);

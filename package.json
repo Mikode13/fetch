@@ -1,77 +1,77 @@
 {
-  "name": "@mikode/fetch-http-client",
-  "version": "0.1.0",
-  "description": "A small framework-agnostic HTTP client port with a native fetch adapter.",
-  "license": "MIT",
-  "author": "mikode13",
-  "keywords": [
-    "fetch",
-    "http-client",
-    "typescript",
-    "hexagonal-architecture",
-    "ports-and-adapters"
-  ],
-  "packageManager": "pnpm@11.17.0",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/mikode13/fetch.git"
-  },
-  "homepage": "https://github.com/mikode13/fetch#readme",
-  "bugs": {
-    "url": "https://github.com/mikode13/fetch/issues"
-  },
-  "engines": {
-    "node": "^22.13.0 || ^24.0.0"
-  },
-  "type": "module",
-  "sideEffects": false,
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "scripts": {
-    "agents:doctor": "node ./scripts/run-agent-script.mjs doctor",
-    "agents:setup": "node ./scripts/run-agent-script.mjs setup",
-    "build": "pnpm run clean && tsc -p tsconfig.json",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
-    "clean": "node ./scripts/clean.mjs",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "lint": "eslint . --max-warnings 0",
-    "package:check": "pnpm run build && node ./scripts/package-check.mjs",
-    "pack:check": "pnpm run package:check",
-    "preinstall": "npx only-allow pnpm",
-    "prepack": "pnpm run build",
-    "prepublishOnly": "pnpm run check",
-    "prepare": "mikode-git-hooks install",
-    "test": "pnpm run test:unit && pnpm run test:integration",
-    "test:coverage": "vitest run --project unit --project integration --coverage",
-    "test:integration": "vitest run --project integration",
-    "test:unit": "vitest run --project unit",
-    "test:unit:watch": "vitest --project unit",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json"
-  },
-  "devDependencies": {
-    "@mikode13/code-quality": "^0.1.0",
-    "@mikode13/code-style": "^0.1.0",
-    "@mikode13/git-hooks": "^0.1.0",
-    "@mikode13/tsconfig": "^0.1.0",
-    "@types/node": "^24.0.0",
-    "@vitest/coverage-v8": "4.1.10",
-    "eslint": "^10.8.0",
-    "prettier": "^3.9.6",
-    "publint": "^0.3.21",
-    "typescript": "^6.0.0",
-    "vitest": "4.1.10"
-  }
+	"name": "@mikode/fetch-http-client",
+	"version": "0.1.0",
+	"description": "A small framework-agnostic HTTP client port with a native fetch adapter.",
+	"license": "MIT",
+	"author": "mikode13",
+	"keywords": [
+		"fetch",
+		"http-client",
+		"typescript",
+		"hexagonal-architecture",
+		"ports-and-adapters"
+	],
+	"packageManager": "pnpm@11.17.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/mikode13/fetch.git"
+	},
+	"homepage": "https://github.com/mikode13/fetch#readme",
+	"bugs": {
+		"url": "https://github.com/mikode13/fetch/issues"
+	},
+	"engines": {
+		"node": "^22.13.0 || ^24.0.0"
+	},
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"agents:doctor": "node ./scripts/run-agent-script.mjs doctor",
+		"agents:setup": "node ./scripts/run-agent-script.mjs setup",
+		"build": "pnpm run clean && tsc -p tsconfig.json",
+		"check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
+		"clean": "node ./scripts/clean.mjs",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"lint": "eslint . --max-warnings 0",
+		"package:check": "pnpm run build && node ./scripts/package-check.mjs",
+		"pack:check": "pnpm run package:check",
+		"preinstall": "npx only-allow pnpm",
+		"prepack": "pnpm run build",
+		"prepublishOnly": "pnpm run check",
+		"prepare": "mikode-git-hooks install",
+		"test": "pnpm run test:unit && pnpm run test:integration",
+		"test:coverage": "vitest run --project unit --project integration --coverage",
+		"test:integration": "vitest run --project integration",
+		"test:unit": "vitest run --project unit",
+		"test:unit:watch": "vitest --project unit",
+		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json"
+	},
+	"devDependencies": {
+		"@mikode13/code-quality": "^0.1.0",
+		"@mikode13/code-style": "^0.1.0",
+		"@mikode13/git-hooks": "^0.1.0",
+		"@mikode13/tsconfig": "^0.1.0",
+		"@types/node": "^24.0.0",
+		"@vitest/coverage-v8": "4.1.10",
+		"eslint": "^10.8.0",
+		"prettier": "^3.9.6",
+		"publint": "^0.3.21",
+		"typescript": "^6.0.0",
+		"vitest": "4.1.10"
+	}
 }
