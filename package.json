@@ -2,7 +2,7 @@
   "name": "@mikode/fetch-http-client",
   "version": "0.1.0",
   "description": "A small framework-agnostic HTTP client port with a native fetch adapter.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "mikode13",
   "keywords": [
     "fetch",
@@ -11,6 +11,7 @@
     "hexagonal-architecture",
     "ports-and-adapters"
   ],
+  "packageManager": "pnpm@11.17.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mikode13/fetch.git"
@@ -20,7 +21,7 @@
     "url": "https://github.com/mikode13/fetch/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^22.13.0 || ^24.0.0"
   },
   "type": "module",
   "sideEffects": false,
@@ -41,38 +42,35 @@
   "scripts": {
     "agents:doctor": "node ./scripts/run-agent-script.mjs doctor",
     "agents:setup": "node ./scripts/run-agent-script.mjs setup",
-    "build": "npm run clean && tsc -p tsconfig.json",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run package:check",
+    "build": "pnpm run clean && tsc -p tsconfig.json",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm test && pnpm run package:check",
     "clean": "node ./scripts/clean.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint .",
-    "package:check": "npm run build && node ./scripts/package-check.mjs",
-    "prepack": "npm run build",
-    "prepublishOnly": "npm run check",
-    "prepare": "node ./scripts/prepare.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "lint": "eslint . --max-warnings 0",
+    "package:check": "pnpm run build && node ./scripts/package-check.mjs",
+    "preinstall": "npx only-allow pnpm",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm run check",
+    "prepare": "mikode-git-hooks install",
+    "test": "pnpm run test:unit && pnpm run test:integration",
+    "test:coverage": "vitest run --project unit --project integration --coverage",
+    "test:integration": "vitest run --project integration",
+    "test:unit": "vitest run --project unit",
+    "test:unit:watch": "vitest --project unit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@types/node": "^20.11.0",
-    "eslint": "^9.39.5",
-    "globals": "^16.0.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^15.5.2",
+    "@mikode13/code-quality": "^0.1.0",
+    "@mikode13/code-style": "^0.1.0",
+    "@mikode13/git-hooks": "^0.1.0",
+    "@mikode13/tsconfig": "^0.1.0",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "4.1.10",
+    "eslint": "^10.8.0",
     "prettier": "^3.9.6",
     "publint": "^0.3.21",
-    "typescript": "^5.6.0",
-    "typescript-eslint": "8.50.0",
-    "vitest": "^3.2.7"
-  },
-  "lint-staged": {
-    "*.{ts,js,mjs,cjs}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,yml,yaml}": "prettier --write"
+    "typescript": "^6.0.0-dev.20260829",
+    "vitest": "4.1.10"
   }
 }

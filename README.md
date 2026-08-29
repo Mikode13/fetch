@@ -9,8 +9,6 @@ the official native-fetch adapter. Each client instance owns its backend URL,
 headers, timeout, and injected fetch implementation, so one application can use
 multiple independently configured backends without global mutable state.
 
-> The package is prepared for public npm publication but has not been published
-> yet.
 
 ## Architecture
 
@@ -60,31 +58,33 @@ framework integrations remain outside this package.
 Install dependencies, build, and run the test suite:
 
 ```sh
-npm install
-npm run build
-npm test
+pnpm install
+pnpm run build
+pnpm test
 ```
 
 After publication, consumers will install the package with:
 
 ```sh
-npm install @mikode/fetch-http-client
+pnpm add @mikode/fetch-http-client
 ```
 
 Available package commands:
 
 | Command                 | Purpose                                                |
 | ----------------------- | ------------------------------------------------------ |
-| `npm run build`         | Compile TypeScript into `dist/`.                       |
-| `npm run check`         | Run every local publication quality gate.              |
-| `npm run format`        | Format supported project files with Prettier.          |
-| `npm run lint`          | Check source and configuration files with ESLint.      |
-| `npm run package:check` | Build and validate the published package structure.    |
-| `npm test`              | Run the unit test suite once.                          |
-| `npm run test:watch`    | Run tests in watch mode.                               |
-| `npm run typecheck`     | Type-check without emitting build output.              |
-| `npm run agents:setup`  | Install/validate the project agent harness.            |
-| `npm run agents:doctor` | Diagnose the project agent harness without installing. |
+| `pnpm run build`         | Compile TypeScript into `dist/`.                       |
+| `pnpm run check`         | Run every local publication quality gate.              |
+| `pnpm run format`        | Format supported project files with Prettier.          |
+| `pnpm run lint`          | Check source and configuration files with ESLint.      |
+| `pnpm run package:check` | Build and validate the published package structure.    |
+| `pnpm test`              | Run the unit and integration test suite once.          |
+| `pnpm run test:unit`     | Run the unit test suite once.                          |
+| `pnpm run test:integration` | Run the integration test suite once.                |
+| `pnpm run test:coverage` | Generate test coverage report.                         |
+| `pnpm run typecheck`     | Type-check without emitting build output.              |
+| `pnpm run agents:setup`  | Install/validate the project agent harness.            |
+| `pnpm run agents:doctor` | Diagnose the project agent harness without installing. |
 
 ## Published package contents
 
@@ -93,7 +93,7 @@ through `prepack`, and consumers receive only the compiled runtime package:
 
 ```text
 dist/          # JavaScript and TypeScript declarations
-LICENSE        # MIT license
+LICENSE        # Source Available license
 package.json   # npm metadata and public entry point
 README.md      # Package usage documentation
 ```
@@ -354,8 +354,8 @@ parsed `data` value for body access.
 
 ## Release checks
 
-`npm run check` is the local and CI quality gate. It verifies formatting,
-linting, TypeScript, tests, and the npm package structure. `prepublishOnly` runs
+`pnpm run check` is the local and CI quality gate. It verifies formatting,
+linting, TypeScript, tests, and the package structure. `prepublishOnly` runs
 the same gate, while every build removes stale `dist/` output before compiling.
 
 GitHub Actions runs the gate on supported Node.js release lines. Publishing is

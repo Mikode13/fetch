@@ -3,6 +3,7 @@ dist/
 .vscode/
 .DS_Store
 coverage/
+.pnpm-store/
 
 # Project-local Codex runtime state (canonical harness config remains tracked).
 .agents/codex/.tmp/
