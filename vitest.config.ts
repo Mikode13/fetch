@@ -4,7 +4,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: false,
-    include: ['tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
@@ -13,15 +12,17 @@ export default defineConfig({
     },
     projects: [
       {
-        name: 'unit',
+        extends: true,
         test: {
-          include: ['tests/unit/**/*.test.ts'],
+          name: 'unit',
+          include: ['tests/unit/**/*.unit.test.ts'],
         },
       },
       {
-        name: 'integration',
+        extends: true,
         test: {
-          include: ['tests/integration/**/*.test.ts'],
+          name: 'integration',
+          include: ['tests/integration/**/*.integration.test.ts'],
         },
       },
     ],

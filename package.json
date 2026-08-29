@@ -2,7 +2,7 @@
   "name": "@mikode/fetch-http-client",
   "version": "0.1.0",
   "description": "A small framework-agnostic HTTP client port with a native fetch adapter.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "author": "mikode13",
   "keywords": [
     "fetch",
@@ -43,12 +43,13 @@
     "agents:doctor": "node ./scripts/run-agent-script.mjs doctor",
     "agents:setup": "node ./scripts/run-agent-script.mjs setup",
     "build": "pnpm run clean && tsc -p tsconfig.json",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm test && pnpm run package:check",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck",
     "clean": "node ./scripts/clean.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "package:check": "pnpm run build && node ./scripts/package-check.mjs",
+    "pack:check": "pnpm run package:check",
     "preinstall": "npx only-allow pnpm",
     "prepack": "pnpm run build",
     "prepublishOnly": "pnpm run check",
@@ -70,7 +71,7 @@
     "eslint": "^10.8.0",
     "prettier": "^3.9.6",
     "publint": "^0.3.21",
-    "typescript": "^6.0.0-dev.20260829",
+    "typescript": "^6.0.0",
     "vitest": "4.1.10"
   }
 }

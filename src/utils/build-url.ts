@@ -1,4 +1,4 @@
-import { HttpQuery } from '../contracts/http-request.js';
+import type { HttpQuery } from '../contracts/http-request.js';
 import { serializeQuery } from './serialize-query.js';
 
 export function buildUrl(baseUrl: string | undefined, path: string, query?: HttpQuery): URL {

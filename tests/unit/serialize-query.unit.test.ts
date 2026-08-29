@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serializeQuery } from '../src/utils/serialize-query';
+import { serializeQuery } from '../../src/utils/serialize-query.js';
 
 describe('serializeQuery', () => {
   it('serializes strings and numbers as-is', () => {

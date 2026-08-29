@@ -1,4 +1,4 @@
-import { HttpQuery, HttpQueryValue } from '../contracts/http-request.js';
+import type { HttpQuery, HttpQueryValue } from '../contracts/http-request.js';
 
 export function serializeQuery(
   query: HttpQuery,
@@ -15,7 +15,7 @@ export function serializeQuery(
     }
 
     if (Array.isArray(value)) {
-      value.forEach((item) => {
+      (value as readonly (string | number | boolean)[]).forEach((item) => {
         searchParams.append(key, serializeQueryValue(item));
       });
       return;

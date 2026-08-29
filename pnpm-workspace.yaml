@@ -1,0 +1,5 @@
+allowBuilds:
+  '@mikode13/code-quality': true
+  '@mikode13/tsconfig': true
+  esbuild: true
+  unrs-resolver: true

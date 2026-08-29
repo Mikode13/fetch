@@ -1,4 +1,4 @@
-import { HttpResponseType } from '../contracts/http-request.js';
+import type { HttpResponseType } from '../contracts/http-request.js';
 import { ParseError } from '../errors/parse-error.js';
 
 export async function parseResponse<T>(
@@ -9,14 +9,15 @@ export async function parseResponse<T>(
     return undefined as unknown as T;
   }
 
-  const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  const contentTypeHeader = response.headers.get('content-type');
+  const contentType = contentTypeHeader?.split(';')[0]?.trim().toLowerCase();
 
   const type = responseType ?? inferResponseType(contentType);
 
   try {
     switch (type) {
       case 'json':
-        return parseJson<T>(await response.text());
+        return parseJson(await response.text()) as T;
       case 'text': {
         const body = await response.text();
         return (body.length === 0 ? undefined : body) as unknown as T;
@@ -33,12 +34,12 @@ export async function parseResponse<T>(
   }
 }
 
-function parseJson<T>(body: string): T {
+function parseJson(body: string): unknown {
   if (body.length === 0) {
-    return undefined as T;
+    return undefined;
   }
 
-  return JSON.parse(body) as T;
+  return JSON.parse(body);
 }
 
 function inferResponseType(contentType: string | undefined): HttpResponseType {

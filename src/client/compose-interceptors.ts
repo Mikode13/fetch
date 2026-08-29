@@ -1,4 +1,4 @@
-import { HttpHandler, HttpInterceptor } from '../contracts/http-interceptor.js';
+import type { HttpHandler, HttpInterceptor } from '../contracts/http-interceptor.js';
 
 export function composeInterceptors(
   interceptors: readonly HttpInterceptor[],

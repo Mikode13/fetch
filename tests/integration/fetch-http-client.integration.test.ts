@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FetchHttpClient, NetworkError, ParseError, TimeoutError } from '../src/index';
+import { FetchHttpClient, NetworkError, ParseError, TimeoutError } from '../../src/index.js';
 
 describe('FetchHttpClient', () => {
   it('resolves relative paths against a baseUrl when the path is relative', async () => {
-    const fetchMock = vi.fn(
+    const fetchMock = vi.fn<typeof globalThis.fetch>(
       async () =>
         new Response(JSON.stringify({ success: true }), {
           status: 200,
@@ -13,7 +13,7 @@ describe('FetchHttpClient', () => {
 
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com/v1',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
     const response = await client.get<{ success: boolean }>('users');
 
@@ -23,7 +23,7 @@ describe('FetchHttpClient', () => {
   });
 
   it('serializes plain objects as JSON and sets content-type when missing', async () => {
-    const fetchMock = vi.fn(
+    const fetchMock = vi.fn<typeof globalThis.fetch>(
       async () =>
         new Response(JSON.stringify({ id: 1 }), {
           status: 201,
@@ -33,16 +33,18 @@ describe('FetchHttpClient', () => {
 
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
     const response = await client.post<{ id: number }, { name: string }>('/users', {
       name: 'alice',
     });
 
     expect(response.data).toEqual({ id: 1 });
-    const requestHeaders = new Headers(
-      (fetchMock.mock.calls[0] as unknown[])[1]?.headers as HeadersInit,
-    );
+    const firstCall = fetchMock.mock.calls[0];
+    if (!firstCall) throw new Error('Expected fetch to be called.');
+    const requestInit = firstCall[1];
+    if (!requestInit) throw new Error('Expected fetch request options.');
+    const requestHeaders = new Headers(requestInit.headers);
     expect(requestHeaders.get('content-type')).toBe('application/json');
     expect((fetchMock.mock.calls[0] as unknown[])[1]).toMatchObject({ method: 'POST' });
   });
@@ -59,7 +61,7 @@ describe('FetchHttpClient', () => {
 
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await expect(client.get('/bad')).rejects.toEqual(
@@ -73,10 +75,12 @@ describe('FetchHttpClient', () => {
   });
 
   it('sends put, patch, and delete with the correct HTTP method', async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const fetchMock = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(null, { status: 204 }),
+    );
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await client.put('/x', { a: 1 });
@@ -89,18 +93,22 @@ describe('FetchHttpClient', () => {
   });
 
   it('overrides a default header with a per-request header while keeping the rest', async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const fetchMock = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(null, { status: 204 }),
+    );
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
       headers: { 'X-App': 'default', 'X-Common': 'base' },
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await client.get('/x', { headers: { 'X-App': 'override' } });
 
-    const requestHeaders = new Headers(
-      (fetchMock.mock.calls[0] as unknown[])[1]?.headers as HeadersInit,
-    );
+    const firstCall = fetchMock.mock.calls[0];
+    if (!firstCall) throw new Error('Expected fetch to be called.');
+    const requestInit = firstCall[1];
+    if (!requestInit) throw new Error('Expected fetch request options.');
+    const requestHeaders = new Headers(requestInit.headers);
     expect(requestHeaders.get('x-app')).toBe('override');
     expect(requestHeaders.get('x-common')).toBe('base');
   });
@@ -109,7 +117,7 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
     const form = new FormData();
     form.append('file', 'content');
@@ -118,14 +126,14 @@ describe('FetchHttpClient', () => {
 
     const init = (fetchMock.mock.calls[0] as unknown[])[1] as RequestInit;
     expect(init.body).toBe(form);
-    expect(new Headers(init.headers as HeadersInit).has('content-type')).toBe(false);
+    expect(new Headers(init.headers).has('content-type')).toBe(false);
   });
 
   it('returns undefined data for an empty 204 response', async () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     const response = await client.delete('/x');
@@ -175,7 +183,7 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(async () => new Response('plain text body', { status: 200 }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     const response = await client.get<string>('/x', { responseType: 'text' });
@@ -217,7 +225,7 @@ describe('FetchHttpClient', () => {
     );
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await expect(client.get('/x')).rejects.toBeInstanceOf(ParseError);
@@ -229,7 +237,7 @@ describe('FetchHttpClient', () => {
     });
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await expect(client.get('/x')).rejects.toBeInstanceOf(NetworkError);
@@ -289,7 +297,10 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(
       (_: string, init: RequestInit) =>
         new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          init.signal?.addEventListener('abort', () => {
+            const reason: unknown = init.signal?.reason;
+            reject(reason instanceof Error ? reason : new Error('aborted'));
+          });
         }),
     );
     const client = new FetchHttpClient({
@@ -310,7 +321,9 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(
       () =>
         new Promise((_resolve, reject) => {
-          setTimeout(() => reject(new Error('transport settled late')), 100);
+          setTimeout(() => {
+            reject(new Error('transport settled late'));
+          }, 100);
         }),
     );
     const client = new FetchHttpClient({
@@ -335,7 +348,9 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(async (_: string, init: RequestInit) => {
       const body = new ReadableStream({
         start(controller) {
-          init.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
+          init.signal?.addEventListener('abort', () => {
+            controller.error(init.signal?.reason);
+          });
         },
       });
       return new Response(body, { headers: { 'Content-Type': 'application/json' } });
@@ -357,7 +372,7 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com/v1',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await client.get('/users', { credentials: 'include' });
@@ -374,7 +389,7 @@ describe('FetchHttpClient', () => {
         Cookie: 'session=secret',
         'X-App': 'safe',
       },
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await client.get('https://uploads.example.net/file', {
@@ -397,7 +412,7 @@ describe('FetchHttpClient', () => {
       baseUrl: 'https://api.example.com',
       headers: { Authorization: 'Bearer secret' },
       allowCrossOriginCredentials: true,
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await client.get('https://uploads.example.net/file', { credentials: 'include' });
@@ -411,7 +426,7 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     const client = new FetchHttpClient({
       headers: { Authorization: 'Bearer secret' },
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await client.get('https://api.example.com/users', { credentials: 'include' });
@@ -425,7 +440,7 @@ describe('FetchHttpClient', () => {
     const fetchMock = vi.fn(async () => new Response('failure', { status }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
     });
 
     await expect(client.get('/failure')).rejects.toMatchObject({ name: 'HttpError', status });

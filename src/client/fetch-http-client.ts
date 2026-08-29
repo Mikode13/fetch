@@ -1,7 +1,7 @@
-import { HttpClient } from '../contracts/http-client.js';
-import { HttpInterceptor } from '../contracts/http-interceptor.js';
-import { HttpRequest, HttpRequestOptions } from '../contracts/http-request.js';
-import { HttpResponse } from '../contracts/http-response.js';
+import type { HttpClient } from '../contracts/http-client.js';
+import type { HttpInterceptor } from '../contracts/http-interceptor.js';
+import type { HttpRequest, HttpRequestOptions } from '../contracts/http-request.js';
+import type { HttpResponse } from '../contracts/http-response.js';
 import { HttpError } from '../errors/http-error.js';
 import { NetworkError } from '../errors/network-error.js';
 import { TimeoutError } from '../errors/timeout-error.js';
@@ -29,7 +29,7 @@ export class FetchHttpClient implements HttpClient {
   private readonly allowCrossOriginCredentials: boolean;
 
   constructor(config: FetchHttpClientConfig = {}) {
-    const fetchImpl = config.fetch ?? globalThis.fetch;
+    const fetchImpl = config.fetch ?? (globalThis as { fetch?: typeof globalThis.fetch }).fetch;
 
     if (!fetchImpl) {
       throw new Error('Fetch API is not available. Provide a fetch implementation.');
@@ -57,6 +57,7 @@ export class FetchHttpClient implements HttpClient {
     return this.executeRequest(path, { ...options, method: 'GET' });
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- TBody enables explicit request-body inference for callers.
   public post<TResponse, TBody = unknown>(
     path: string,
     body?: TBody,
@@ -65,6 +66,7 @@ export class FetchHttpClient implements HttpClient {
     return this.executeRequest(path, { ...options, method: 'POST', body });
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- TBody enables explicit request-body inference for callers.
   public put<TResponse, TBody = unknown>(
     path: string,
     body?: TBody,
@@ -73,6 +75,7 @@ export class FetchHttpClient implements HttpClient {
     return this.executeRequest(path, { ...options, method: 'PUT', body });
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- TBody enables explicit request-body inference for callers.
   public patch<TResponse, TBody = unknown>(
     path: string,
     body?: TBody,
@@ -213,21 +216,30 @@ export class FetchHttpClient implements HttpClient {
       return JSON.stringify(body);
     }
 
+    if (typeof body === 'string') {
+      return body;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- primitive body values use the platform's string conversion.
     return String(body);
   }
 
   private createTimeoutSignal(requestSignal: AbortSignal | undefined, timeout: number | undefined) {
     const controller = new AbortController();
-    const cleanupTasks: Array<() => void> = [];
+    const cleanupTasks: (() => void)[] = [];
     let didTimeout = false;
 
     if (requestSignal) {
       if (requestSignal.aborted) {
         controller.abort(requestSignal.reason);
       } else {
-        const onAbort = () => controller.abort(requestSignal.reason);
+        const onAbort = () => {
+          controller.abort(requestSignal.reason);
+        };
         requestSignal.addEventListener('abort', onAbort, { once: true });
-        cleanupTasks.push(() => requestSignal.removeEventListener('abort', onAbort));
+        cleanupTasks.push(() => {
+          requestSignal.removeEventListener('abort', onAbort);
+        });
       }
     }
 
@@ -239,12 +251,18 @@ export class FetchHttpClient implements HttpClient {
         }
       }, timeout);
 
-      cleanupTasks.push(() => clearTimeout(timer));
+      cleanupTasks.push(() => {
+        clearTimeout(timer);
+      });
     }
 
     return {
       signal: controller.signal,
-      cleanup: () => cleanupTasks.forEach((task) => task()),
+      cleanup: () => {
+        cleanupTasks.forEach((task) => {
+          task();
+        });
+      },
       timedOut: () => didTimeout,
     };
   }

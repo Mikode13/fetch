@@ -1,4 +1,4 @@
-import {
+import type {
   HttpQuery,
   HttpQueryValue,
   HttpRequest,
@@ -60,9 +60,11 @@ export class ImmutableHttpRequest implements HttpRequest {
 
   public clone(changes: HttpRequestChanges = {}): HttpRequest {
     return new ImmutableHttpRequest({
-      path: hasOwn(changes, 'path') ? changes.path! : this.path,
-      method: hasOwn(changes, 'method') ? changes.method! : this.method,
-      headers: hasOwn(changes, 'headers') ? changes.headers! : this.storedHeaders,
+      path: hasOwn(changes, 'path') ? (changes.path ?? this.path) : this.path,
+      method: hasOwn(changes, 'method') ? (changes.method ?? this.method) : this.method,
+      headers: hasOwn(changes, 'headers')
+        ? (changes.headers ?? this.storedHeaders)
+        : this.storedHeaders,
       query: hasOwn(changes, 'query') ? changes.query : this.storedQuery,
       body: hasOwn(changes, 'body') ? changes.body : this.body,
       signal: hasOwn(changes, 'signal') ? changes.signal : this.signal,
@@ -91,7 +93,12 @@ function cloneQuery(query: HttpQuery | undefined): HttpQuery | undefined {
 
   const result: Record<string, HttpQueryValue> = {};
   for (const [key, value] of Object.entries(query)) {
-    result[key] = Array.isArray(value) ? Object.freeze([...value]) : value;
+    if (Array.isArray(value)) {
+      const items = value as readonly (string | number | boolean)[];
+      result[key] = Object.freeze([...items]);
+    } else {
+      result[key] = value;
+    }
   }
   return Object.freeze(result);
 }

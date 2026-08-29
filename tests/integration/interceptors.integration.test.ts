@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  FetchHttpClient,
-  HttpHandler,
-  HttpInterceptor,
-  HttpResponse,
-  NetworkError,
-} from '../src/index';
+import type { HttpHandler, HttpInterceptor, HttpResponse } from '../../src/index.js';
+import { FetchHttpClient, NetworkError } from '../../src/index.js';
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -30,13 +25,13 @@ describe('FetchHttpClient interceptors', () => {
         return response;
       },
     });
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn<typeof globalThis.fetch>(async () => {
       events.push('fetch');
       return jsonResponse({ ok: true });
     });
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [interceptor('a'), interceptor('b'), interceptor('c')],
     });
 
@@ -54,10 +49,12 @@ describe('FetchHttpClient interceptors', () => {
   });
 
   it('allows interceptors to modify the immutable request and returned response', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse({ source: 'transport' }));
+    const fetchMock = vi.fn<typeof globalThis.fetch>(async () =>
+      jsonResponse({ source: 'transport' }),
+    );
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com/v1',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept(request, next) {
@@ -76,7 +73,10 @@ describe('FetchHttpClient interceptors', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.example.com/v1/changed?source=interceptor',
-      expect.objectContaining({ headers: expect.any(Headers) }),
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Vitest matcher placeholders are intentionally dynamic.
+        headers: expect.any(Headers),
+      }),
     );
     const init = (fetchMock.mock.calls[0] as unknown[])[1] as RequestInit;
     expect(new Headers(init.headers).get('x-trace')).toBe('yes');
@@ -89,7 +89,7 @@ describe('FetchHttpClient interceptors', () => {
     });
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept(request, next) {
@@ -112,7 +112,7 @@ describe('FetchHttpClient interceptors', () => {
     let attempt = 0;
     const fetchMock = vi.fn(async () => {
       attempt += 1;
-      events.push(`fetch:${attempt}`);
+      events.push(`fetch:${String(attempt)}`);
       if (attempt === 1) {
         throw new TypeError('offline');
       }
@@ -133,13 +133,13 @@ describe('FetchHttpClient interceptors', () => {
     };
     const downstream: HttpInterceptor = {
       async intercept(request, next) {
-        events.push(`downstream:${String(request.metadata.retried ?? false)}`);
+        events.push(`downstream:${request.metadata.retried === true ? 'true' : 'false'}`);
         return next(request);
       },
     };
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept(request, next) {
@@ -169,7 +169,7 @@ describe('FetchHttpClient interceptors', () => {
     const fetchMock = vi.fn(async () => jsonResponse({ unexpected: true }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept() {
@@ -213,7 +213,7 @@ describe('FetchHttpClient interceptors', () => {
     const fetchMock = vi.fn(async () => jsonResponse({ ok: true }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept(request, next) {
@@ -235,7 +235,7 @@ describe('FetchHttpClient interceptors', () => {
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
       headers: { 'X-Default': 'default' },
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept(request, next: HttpHandler) {
@@ -265,7 +265,7 @@ describe('FetchHttpClient interceptors', () => {
     const fetchMock = vi.fn(async () => jsonResponse({ ok: true }));
     const client = new FetchHttpClient({
       baseUrl: 'https://api.example.com',
-      fetch: fetchMock as typeof globalThis.fetch,
+      fetch: fetchMock,
       interceptors: [
         {
           async intercept(request, next) {

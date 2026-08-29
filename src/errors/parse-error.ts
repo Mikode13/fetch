@@ -1,6 +1,6 @@
 export class ParseError extends Error {
   public readonly response: Response;
-  public readonly cause?: unknown;
+  public override readonly cause?: unknown;
 
   constructor(message: string, response: Response, cause?: unknown) {
     super(message);

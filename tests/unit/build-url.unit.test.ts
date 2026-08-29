@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildUrl } from '../src/utils/build-url';
+import { buildUrl } from '../../src/utils/build-url.js';
 
 describe('buildUrl', () => {
   it('joins a base URL without a trailing slash and a relative path', () => {

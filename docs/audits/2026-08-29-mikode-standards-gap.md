@@ -160,17 +160,13 @@ This is a follow-up proposal, not work performed by this audit:
 
 ## Migration follow-up (2026-08-29)
 
-The repository migration adopts the package-management, runtime, tooling, testing, and
-local-hook portions of this audit. Licensing and GitHub repository settings remain
-external owner decisions: the MIT `LICENSE` and matching package metadata are preserved,
-and no merge or branch-protection settings are changed here.
-
-The central CI caller requires a released, full commit SHA for
-`Mikode13/.github/.github/workflows/ci.yml`. This audit records only the
-`<FULL_COMMIT_SHA>` placeholder from the standard and provides no valid immutable
-reference. The caller workflow therefore remains intentionally unchanged until its owner
-supplies a verified SHA; inventing one would make CI unusable and violate the pinning
-requirement.
+The repository migration adopts the package-management, runtime, tooling, testing,
+local-hook, and centralized-CI portions of this audit. The CI caller pins
+`Mikode13/.github/.github/workflows/ci.yml` to the verified full commit SHA
+`78523ec52c5a598be22e8682cee47409bbe9b4a5` and uses the `package` profile.
+Licensing and GitHub repository settings remain external owner decisions: the MIT
+`LICENSE` and matching package metadata are preserved, and no merge or
+branch-protection settings are changed here.
 
 ## Canonical references
 

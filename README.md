@@ -9,6 +9,13 @@ the official native-fetch adapter. Each client instance owns its backend URL,
 headers, timeout, and injected fetch implementation, so one application can use
 multiple independently configured backends without global mutable state.
 
+The shared Node TypeScript preset is extended with `dom` and `dom.iterable`
+libraries. This is a deliberate environment exception: the public HTTP port
+uses the standard Fetch, URL, and abort-controller Web Platform types while
+remaining compatible with modern Node.js.
+
+> The package is prepared for public npm publication but has not been published
+> yet.
 
 ## Architecture
 
@@ -71,20 +78,21 @@ pnpm add @mikode/fetch-http-client
 
 Available package commands:
 
-| Command                 | Purpose                                                |
-| ----------------------- | ------------------------------------------------------ |
-| `pnpm run build`         | Compile TypeScript into `dist/`.                       |
-| `pnpm run check`         | Run every local publication quality gate.              |
-| `pnpm run format`        | Format supported project files with Prettier.          |
-| `pnpm run lint`          | Check source and configuration files with ESLint.      |
-| `pnpm run package:check` | Build and validate the published package structure.    |
-| `pnpm test`              | Run the unit and integration test suite once.          |
-| `pnpm run test:unit`     | Run the unit test suite once.                          |
-| `pnpm run test:integration` | Run the integration test suite once.                |
-| `pnpm run test:coverage` | Generate test coverage report.                         |
-| `pnpm run typecheck`     | Type-check without emitting build output.              |
-| `pnpm run agents:setup`  | Install/validate the project agent harness.            |
-| `pnpm run agents:doctor` | Diagnose the project agent harness without installing. |
+| Command                     | Purpose                                                |
+| --------------------------- | ------------------------------------------------------ |
+| `pnpm run build`            | Compile TypeScript into `dist/`.                       |
+| `pnpm run check`            | Run every local publication quality gate.              |
+| `pnpm run format`           | Format supported project files with Prettier.          |
+| `pnpm run lint`             | Check source and configuration files with ESLint.      |
+| `pnpm run package:check`    | Build and validate the published package structure.    |
+| `pnpm run pack:check`       | Run the package dry-run gate used by centralized CI.   |
+| `pnpm test`                 | Run the unit and integration test suite once.          |
+| `pnpm run test:unit`        | Run the unit test suite once.                          |
+| `pnpm run test:integration` | Run the integration test suite once.                   |
+| `pnpm run test:coverage`    | Generate test coverage report.                         |
+| `pnpm run typecheck`        | Type-check without emitting build output.              |
+| `pnpm run agents:setup`     | Install/validate the project agent harness.            |
+| `pnpm run agents:doctor`    | Diagnose the project agent harness without installing. |
 
 ## Published package contents
 
@@ -93,7 +101,7 @@ through `prepack`, and consumers receive only the compiled runtime package:
 
 ```text
 dist/          # JavaScript and TypeScript declarations
-LICENSE        # Source Available license
+LICENSE        # MIT license (relicensing decision pending)
 package.json   # npm metadata and public entry point
 README.md      # Package usage documentation
 ```
@@ -362,11 +370,22 @@ GitHub Actions runs the gate on supported Node.js release lines. Publishing is
 triggered by a published GitHub release and uses npm trusted publishing, which
 adds provenance automatically without a long-lived npm token. Create the npm
 package with an initial manual publish, then configure `mikode13/fetch`,
-`publish.yml`, the `npm` environment, and the `npm publish` action as the
+`publish.yml`, the `npm` environment, and the registry publish action as the
 package's trusted publisher. Protect the GitHub `npm` environment if release
 approval is desired. See npm's
 [trusted publishing guide](https://docs.npmjs.com/trusted-publishers/) for the
 registry-side setup.
+
+The standards audit identified a possible move to MiKode's source-available
+license and repository ruleset requirements. Those changes are intentionally
+pending copyright-holder approval and GitHub administrator access; this branch
+keeps the existing MIT license and documents the required follow-up without
+changing repository settings.
+
+The Node.js TypeScript preset is extended with DOM libraries because this package
+wraps the platform `fetch` types. Test mocks retain async callback signatures so
+they match the injected fetch contract; the scoped lint exception is limited to
+`tests/**/*.ts`.
 
 ## Injecting fetch
 
@@ -465,7 +484,7 @@ The repository can install missing CLIs, create missing discovery paths, and
 run the doctor automatically:
 
 ```sh
-npm run agents:setup
+pnpm run agents:setup
 ```
 
 The setup process never overwrites an existing discovery path. Conflicts are
@@ -481,7 +500,7 @@ affect downstream consumers.
 Run diagnostics without installing anything:
 
 ```sh
-npm run agents:doctor
+pnpm run agents:doctor
 ```
 
 The doctor checks:
