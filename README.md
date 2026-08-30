@@ -9,6 +9,10 @@ the official native-fetch adapter. Each client instance owns its backend URL,
 headers, timeout, and injected fetch implementation, so one application can use
 multiple independently configured backends without global mutable state.
 
+The package supports Node.js `^22.13.0 || ^24.0.0`. Its shared Node TypeScript
+preset is extended with `dom` and `dom.iterable` libraries because the public
+HTTP contract uses standard Fetch, URL, and abort-controller Web Platform types.
+
 > The package is prepared for public npm publication but has not been published
 > yet.
 
@@ -60,31 +64,34 @@ framework integrations remain outside this package.
 Install dependencies, build, and run the test suite:
 
 ```sh
-npm install
-npm run build
-npm test
+pnpm install
+pnpm run build
+pnpm test
 ```
 
 After publication, consumers will install the package with:
 
 ```sh
-npm install @mikode/fetch-http-client
+pnpm add @mikode/fetch-http-client
 ```
 
 Available package commands:
 
-| Command                 | Purpose                                                |
-| ----------------------- | ------------------------------------------------------ |
-| `npm run build`         | Compile TypeScript into `dist/`.                       |
-| `npm run check`         | Run every local publication quality gate.              |
-| `npm run format`        | Format supported project files with Prettier.          |
-| `npm run lint`          | Check source and configuration files with ESLint.      |
-| `npm run package:check` | Build and validate the published package structure.    |
-| `npm test`              | Run the unit test suite once.                          |
-| `npm run test:watch`    | Run tests in watch mode.                               |
-| `npm run typecheck`     | Type-check without emitting build output.              |
-| `npm run agents:setup`  | Install/validate the project agent harness.            |
-| `npm run agents:doctor` | Diagnose the project agent harness without installing. |
+| Command                     | Purpose                                                |
+| --------------------------- | ------------------------------------------------------ |
+| `pnpm run build`            | Compile TypeScript into `dist/`.                       |
+| `pnpm run check`            | Run formatting, linting, and type checking.            |
+| `pnpm run format`           | Format supported project files with Prettier.          |
+| `pnpm run lint`             | Check source and configuration files with ESLint.      |
+| `pnpm run package:check`    | Build and validate the published package structure.    |
+| `pnpm run pack:check`       | Run the package dry-run gate used by centralized CI.   |
+| `pnpm test`                 | Run unit and integration tests once.                   |
+| `pnpm run test:unit`        | Run deterministic URL and query unit tests.            |
+| `pnpm run test:integration` | Run injected-fetch and interceptor tests.              |
+| `pnpm run test:coverage`    | Generate V8 coverage for every source file.            |
+| `pnpm run typecheck`        | Type-check source and tests without emitting output.   |
+| `pnpm run agents:setup`     | Install/validate the project agent harness.            |
+| `pnpm run agents:doctor`    | Diagnose the project agent harness without installing. |
 
 ## Published package contents
 
@@ -109,16 +116,16 @@ consumer-facing `postinstall` hook.
 import { FetchHttpClient } from '@mikode/fetch-http-client';
 
 interface UserDto {
-  id: string;
-  name: string;
+	id: string;
+	name: string;
 }
 
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/v1/',
-  headers: {
-    Accept: 'application/json',
-  },
-  timeout: 10_000,
+	baseUrl: 'https://api.example.com/v1/',
+	headers: {
+		Accept: 'application/json',
+	},
+	timeout: 10_000,
 });
 
 const response = await client.get<UserDto>('users/1');
@@ -135,17 +142,17 @@ console.log(response.raw);
 import type { HttpClient } from '@mikode/fetch-http-client';
 
 interface UserDto {
-  id: string;
-  name: string;
+	id: string;
+	name: string;
 }
 
 class UsersApi {
-  public constructor(private readonly httpClient: HttpClient) {}
+	public constructor(private readonly httpClient: HttpClient) {}
 
-  public async getUser(userId: string): Promise<UserDto> {
-    const response = await this.httpClient.get<UserDto>(`users/${userId}`);
-    return response.data;
-  }
+	public async getUser(userId: string): Promise<UserDto> {
+		const response = await this.httpClient.get<UserDto>(`users/${userId}`);
+		return response.data;
+	}
 }
 ```
 
@@ -153,11 +160,11 @@ class UsersApi {
 
 ```ts
 const usersClient = new FetchHttpClient({
-  baseUrl: 'https://users.example.com/api/',
+	baseUrl: 'https://users.example.com/api/',
 });
 
 const billingClient = new FetchHttpClient({
-  baseUrl: 'https://billing.example.com/api/',
+	baseUrl: 'https://billing.example.com/api/',
 });
 
 const usersApi = new UsersApi(usersClient);
@@ -173,13 +180,13 @@ origin.
 
 ```ts
 await client.get<UserDto[]>('users', {
-  query: {
-    page: 2,
-    active: true,
-    roles: ['admin', 'editor'],
-    optional: undefined,
-    empty: null,
-  },
+	query: {
+		page: 2,
+		active: true,
+		roles: ['admin', 'editor'],
+		optional: undefined,
+		empty: null,
+	},
 });
 ```
 
@@ -197,11 +204,11 @@ supported.
 
 ```ts
 interface CreateUserInput {
-  name: string;
+	name: string;
 }
 
 const response = await client.post<UserDto, CreateUserInput>('users', {
-  name: 'Ada',
+	name: 'Ada',
 });
 ```
 
@@ -214,10 +221,10 @@ unless the request already supplies a content type.
 const controller = new AbortController();
 
 const request = client.get<UserDto>('users/1', {
-  headers: { 'X-Trace-Id': 'trace-123' },
-  credentials: 'include',
-  timeout: 5_000,
-  signal: controller.signal,
+	headers: { 'X-Trace-Id': 'trace-123' },
+	credentials: 'include',
+	timeout: 5_000,
+	signal: controller.signal,
 });
 
 controller.abort();
@@ -232,11 +239,11 @@ the response body has been consumed and parsed.
 
 ```ts
 const text = await client.get<string>('health', {
-  responseType: 'text',
+	responseType: 'text',
 });
 
 const file = await client.get<Blob>('reports/latest', {
-  responseType: 'blob',
+	responseType: 'blob',
 });
 ```
 
@@ -254,14 +261,14 @@ errors, return synthetic responses, or implement application-defined retries.
 import type { HttpInterceptor } from '@mikode/fetch-http-client';
 
 const traceInterceptor: HttpInterceptor = {
-  async intercept(request, next) {
-    return next(request.withHeader('X-Trace-Id', 'trace-123'));
-  },
+	async intercept(request, next) {
+		return next(request.withHeader('X-Trace-Id', 'trace-123'));
+	},
 };
 
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/',
-  interceptors: [traceInterceptor],
+	baseUrl: 'https://api.example.com/',
+	interceptors: [traceInterceptor],
 });
 ```
 
@@ -316,8 +323,8 @@ must opt in explicitly:
 
 ```ts
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/',
-  allowCrossOriginCredentials: true,
+	baseUrl: 'https://api.example.com/',
+	allowCrossOriginCredentials: true,
 });
 ```
 
@@ -330,20 +337,20 @@ URLs. Prefer a separate `FetchHttpClient` instance for each backend.
 import { HttpError, NetworkError, ParseError, TimeoutError } from '@mikode/fetch-http-client';
 
 try {
-  await client.get<UserDto>('users/1');
+	await client.get<UserDto>('users/1');
 } catch (error) {
-  if (error instanceof HttpError) {
-    console.error(error.status, error.data);
-  } else if (error instanceof TimeoutError) {
-    console.error('The request exceeded its timeout.');
-  } else if (error instanceof NetworkError) {
-    console.error('No response was obtained.', error.cause);
-  } else if (error instanceof ParseError) {
-    console.error('The response could not be parsed.', error.cause);
-  } else {
-    // Includes caller-initiated AbortError values.
-    throw error;
-  }
+	if (error instanceof HttpError) {
+		console.error(error.status, error.data);
+	} else if (error instanceof TimeoutError) {
+		console.error('The request exceeded its timeout.');
+	} else if (error instanceof NetworkError) {
+		console.error('No response was obtained.', error.cause);
+	} else if (error instanceof ParseError) {
+		console.error('The response could not be parsed.', error.cause);
+	} else {
+		// Includes caller-initiated AbortError values.
+		throw error;
+	}
 }
 ```
 
@@ -354,9 +361,12 @@ parsed `data` value for body access.
 
 ## Release checks
 
-`npm run check` is the local and CI quality gate. It verifies formatting,
-linting, TypeScript, tests, and the npm package structure. `prepublishOnly` runs
-the same gate, while every build removes stale `dist/` output before compiling.
+`pnpm run check` is the local and CI static quality gate. It verifies formatting,
+linting, and TypeScript, including the test project. The pre-push hook runs these
+static checks and the full test suite. `prepublishOnly` additionally runs the
+build and package/publint validation, while centralized package CI repeats the
+build and package validation on Node.js 22 and 24. Every build removes stale
+`dist/` output before compiling.
 
 GitHub Actions runs the gate on supported Node.js release lines. Publishing is
 triggered by a published GitHub release and uses npm trusted publishing, which
@@ -374,14 +384,14 @@ registry-side setup.
 
 ```ts
 const fetchMock: typeof globalThis.fetch = async () =>
-  new Response(JSON.stringify({ id: '1', name: 'Ada' }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
+	new Response(JSON.stringify({ id: '1', name: 'Ada' }), {
+		status: 200,
+		headers: { 'Content-Type': 'application/json' },
+	});
 
 const client = new FetchHttpClient({
-  baseUrl: 'https://api.example.com/',
-  fetch: fetchMock,
+	baseUrl: 'https://api.example.com/',
+	fetch: fetchMock,
 });
 ```
 
@@ -465,7 +475,7 @@ The repository can install missing CLIs, create missing discovery paths, and
 run the doctor automatically:
 
 ```sh
-npm run agents:setup
+pnpm run agents:setup
 ```
 
 The setup process never overwrites an existing discovery path. Conflicts are
@@ -481,7 +491,7 @@ affect downstream consumers.
 Run diagnostics without installing anything:
 
 ```sh
-npm run agents:doctor
+pnpm run agents:doctor
 ```
 
 The doctor checks:

@@ -1,0 +1,8 @@
+allowBuilds:
+  # Shared packages enforce pnpm usage through their package-manager guards.
+  '@mikode13/code-quality': true
+  '@mikode13/tsconfig': true
+  # Vite needs esbuild's platform binary for Vitest.
+  esbuild: true
+  # The shared ESLint import resolver needs its native resolver binary.
+  unrs-resolver: true

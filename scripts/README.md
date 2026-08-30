@@ -9,7 +9,7 @@ paths.
 From the repository root, run:
 
 ```sh
-npm run agents:setup
+pnpm run agents:setup
 ```
 
 The setup command:
@@ -26,7 +26,7 @@ committed to the repository.
 ## Diagnose without installing
 
 ```sh
-npm run agents:doctor
+pnpm run agents:doctor
 ```
 
 The doctor checks CLI availability, canonical definitions, project discovery,

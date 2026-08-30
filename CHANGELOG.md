@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Node.js 18 and 20 support was dropped. The supported runtime range is now
+  `^22.13.0 || ^24.0.0`.
+
 ### Added
 
 - Cross-origin credential protection with explicit opt-in.
@@ -18,14 +23,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Request timeouts remain active while response bodies are consumed.
 - Caller-provided abort reasons remain distinguishable from timeouts.
 
-## [0.1.0] - 2026-07-21
-
-### Added
-
-- HTTP client port and native `fetch` adapter.
-- Relative URL resolution, query serialization, request body handling, and response parsing.
-- Typed HTTP, network, timeout, and parse errors.
-- Immutable interceptor pipeline with request metadata and application-defined retry support.
-
-[Unreleased]: https://github.com/mikode13/fetch/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/mikode13/fetch/releases/tag/v0.1.0
+The package has not been released yet; the initial implementation remains part
+of the unreleased work.

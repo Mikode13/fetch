@@ -5,3 +5,6 @@ coverage/
 dist/
 node_modules/
 package-lock.json
+
+# Repository instructions are maintained as project policy, not source formatting.
+AGENTS.md
